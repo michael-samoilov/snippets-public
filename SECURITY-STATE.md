@@ -353,12 +353,25 @@ X25519 could be decrypted later. What that means here:
   OpenSSL version is not measured.
 - **Spoken words reach the voice providers under TLS alone.** That makes
   the provider sockets the one place a recorded session could reveal
-  entry content. Soniox, Speechmatics, Deepgram, Aqua, Resend, and the
-  Neon database host are **not measured** (see Known limits).
+  entry content. Offering only X25519MLKEM768, 20 handshakes each:
+  Soniox 20/20, Speechmatics 20/20, Aqua 20/20, Resend 20/20.
+  **Deepgram accepted 26 of 40** (two runs of 20): part of the fleet
+  behind `api.deepgram.com` has no hybrid, so a browser that reaches one
+  of those servers falls back to plain X25519 for the whole session.
+- **Production streams voice to Deepgram only.** The live privacy page
+  names only Deepgram (`activeSpeechProviders()`): Production sets
+  `DEEPGRAM_API_KEY` but no Soniox or Speechmatics key, and no
+  `NEXT_PUBLIC_SPEECH_PROVIDERS`. Setting `SONIOX_API_KEY` moves voice
+  to Soniox with no code change, because Soniox leads the default order.
+- **The Neon database host is not measured.** `DATABASE_URL` is a
+  sensitive variable, so its host is unknown to the probe. What crosses
+  that link is entry ciphertext, wrapped keys, encrypted OAuth tokens,
+  email addresses, and sync metadata; no entry text.
 - **Re-measure with `pnpm check:pq-tls`** (`scripts/pq-tls-probe.mjs`).
   It reads the host list from the live CSP `connect-src`, adds the
   server-side hosts (and the `DATABASE_URL` host when set), offers only
-  X25519MLKEM768, and exits 1 if any host refuses.
+  X25519MLKEM768 10 times per host (`--samples=N` for more), and exits
+  1 if any handshake is refused.
 
 ### Data we collect
 - Sign-in needs your email (and, with Google, your name + profile
@@ -481,14 +494,25 @@ X25519 could be decrypted later. What that means here:
   `'unsafe-inline'`, which Next.js's inline bootstrap needs without a
   per-request nonce ("What leaves the app, ever" above). A nonce is
   BACKLOG #18.
-- **Post-quantum TLS to the voice providers is unmeasured (as of
-  2026-12-03).** The probe could not run against Soniox, Speechmatics,
-  Deepgram, Aqua, Resend, or Neon from the agent sandbox. Run
-  `pnpm check:pq-tls` (with `DATABASE_URL` set for Neon). A provider
-  that fails should move later in `NEXT_PUBLIC_SPEECH_PROVIDERS` until it
-  supports X25519MLKEM768. The site's RSA-2048 certificate and Google's
-  P-256 certificates are also below the advisory's target (see
-  "Post-quantum transport").
+- **About a third of voice sessions can use plain X25519 (as of
+  2026-12-03).** Production's only streaming provider is Deepgram, and
+  part of its fleet has no X25519MLKEM768 (26 of 40 handshakes
+  accepted). A recorded session from such a server could be decrypted
+  if X25519 falls. The owner chose to keep Deepgram until a
+  `SONIOX_API_KEY` is set in Production; Soniox accepted 20 of 20 and
+  then takes over with no code change. Dropping Deepgram was rejected
+  because the fallback is the Aqua upload (next item). The site's
+  RSA-2048 certificate, Google's P-256 certificates, the Neon host, and
+  production's Node OpenSSL version are also open (see "Post-quantum
+  transport").
+- **The privacy page does not name the upload transcriber.** When no
+  streaming provider is reachable and `AQUA_API_KEY` (or
+  `TRANSCRIBE_API_KEY`) is set, which Production does, voice uploads
+  through `/api/transcribe` to Aqua. That audio passes through our
+  server, while the privacy page says audio "goes straight from your
+  device to the service" and names only the streaming providers and
+  browser dictation. Aqua's retention terms are not recorded here.
+  Found 2026-12-03; not fixed.
 - **Deferred by decision:** on-device transcription (BACKLOG #16), the
   ciphertext self-viewer (BACKLOG #15), and an open-source license
   (BACKLOG #17). The source itself is readable: a source-available
@@ -501,6 +525,15 @@ X25519 could be decrypted later. What that means here:
 
 Newest first. One entry per privacy/security-relevant change; cite the
 commit and note which user-facing surfaces it moved.
+
+### 2026-12-03 — voice providers measured; Deepgram's gap and the Aqua omission recorded
+The probe now ran against every voice host. Soniox, Speechmatics, Aqua,
+and Resend accepted X25519MLKEM768 on 20 of 20 handshakes. Deepgram,
+production's only streaming provider, accepted 26 of 40, so the probe
+now samples each host (10 handshakes by default) instead of trusting
+one. The owner kept Deepgram until a Soniox key is set in Production.
+The same pass found that the privacy page omits the Aqua upload path.
+Both are under Known limits. No app behavior changed. Surfaces: none.
 
 ### 2026-12-03 — post-quantum transport measured; a probe to repeat it
 After the December 2, 2026 NSA advisory on 256-bit elliptic curves, the
