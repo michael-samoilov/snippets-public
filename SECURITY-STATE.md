@@ -328,6 +328,38 @@ This doc is prose, so drift is prevented in three tiers — strongest first:
   `curl -sI https://www.snippets.ink/api/sync/status | grep -i access-control`
   → expect no line.)
 
+### Post-quantum transport (measured 2026-12-03)
+The December 2, 2026 NSA advisory treats 256-bit elliptic curves
+(X25519, P-256, Ed25519) as likely weakened by a classical attack, and
+names ML-KEM and ML-DSA as the target. TLS traffic recorded under plain
+X25519 could be decrypted later. What that means here:
+- **Entry encryption has no elliptic curve in it.** The book key is
+  AES-256-GCM; it is wrapped with AES-256-GCM under PBKDF2-SHA256
+  (`src/lib/crypto.ts`). The advisory does not touch AES or SHA-2, and
+  no file in `src/` uses an elliptic curve, EdDSA, or WebAuthn. Recorded
+  sync traffic stays ciphertext whatever happens to its TLS.
+- **snippets.ink accepts the hybrid key exchange X25519MLKEM768.** Its
+  certificate is RSA-2048 (Let's Encrypt), which the advisory lists as a
+  legacy stopgap. Moving to RSA-3072 or ML-DSA waits on Vercel and the
+  certificate authorities. A browser without the hybrid falls back to
+  X25519, which exposes only ciphertext, wrapped keys, and session
+  cookies.
+- **Google (Drive upload, sign-in, token exchange) accepts the hybrid.**
+  Its certificates are ECDSA P-256; that is Google's to change.
+- **Server-side calls offer the hybrid when the runtime has OpenSSL
+  3.5+.** Node 22.23 with OpenSSL 3.5.9 negotiated it by default against
+  snippets.ink and Google, and fell back to X25519 only for a server
+  without it. Production runs Node 24.x (Vercel project setting); its
+  OpenSSL version is not measured.
+- **Spoken words reach the voice providers under TLS alone.** That makes
+  the provider sockets the one place a recorded session could reveal
+  entry content. Soniox, Speechmatics, Deepgram, Aqua, Resend, and the
+  Neon database host are **not measured** (see Known limits).
+- **Re-measure with `pnpm check:pq-tls`** (`scripts/pq-tls-probe.mjs`).
+  It reads the host list from the live CSP `connect-src`, adds the
+  server-side hosts (and the `DATABASE_URL` host when set), offers only
+  X25519MLKEM768, and exits 1 if any host refuses.
+
 ### Data we collect
 - Sign-in needs your email (and, with Google, your name + profile
   picture). No passwords. No ads, no selling, no analytics on entry
@@ -400,6 +432,8 @@ This doc is prose, so drift is prevented in three tiers — strongest first:
 - **No undeclared data destination; CSP == code egress; deleted plaintext
   paths stay deleted:** `src/lib/security-invariants.test.ts` (rides
   `pnpm test`).
+- **Every data host negotiates post-quantum TLS:** `pnpm check:pq-tls`
+  (live network; not part of `pnpm test`).
 - **CSP has zero runtime violations:** the sweep in the commit that added
   it (re-run a page/theme/capture pass after any `connect-src` change).
 
@@ -447,6 +481,14 @@ This doc is prose, so drift is prevented in three tiers — strongest first:
   `'unsafe-inline'`, which Next.js's inline bootstrap needs without a
   per-request nonce ("What leaves the app, ever" above). A nonce is
   BACKLOG #18.
+- **Post-quantum TLS to the voice providers is unmeasured (as of
+  2026-12-03).** The probe could not run against Soniox, Speechmatics,
+  Deepgram, Aqua, Resend, or Neon from the agent sandbox. Run
+  `pnpm check:pq-tls` (with `DATABASE_URL` set for Neon). A provider
+  that fails should move later in `NEXT_PUBLIC_SPEECH_PROVIDERS` until it
+  supports X25519MLKEM768. The site's RSA-2048 certificate and Google's
+  P-256 certificates are also below the advisory's target (see
+  "Post-quantum transport").
 - **Deferred by decision:** on-device transcription (BACKLOG #16), the
   ciphertext self-viewer (BACKLOG #15), and an open-source license
   (BACKLOG #17). The source itself is readable: a source-available
@@ -459,6 +501,15 @@ This doc is prose, so drift is prevented in three tiers — strongest first:
 
 Newest first. One entry per privacy/security-relevant change; cite the
 commit and note which user-facing surfaces it moved.
+
+### 2026-12-03 — post-quantum transport measured; a probe to repeat it
+After the December 2, 2026 NSA advisory on 256-bit elliptic curves, the
+transport was measured and recorded under "Post-quantum transport".
+Entry encryption uses no elliptic curve, so it needs no change.
+snippets.ink and Google accept X25519MLKEM768. The voice providers,
+Resend, and Neon are not measured yet. `scripts/pq-tls-probe.mjs`
+(`pnpm check:pq-tls`) repeats the measurement. No app behavior changed.
+Surfaces: none.
 
 ### 2026-11-15 — "Known limits" names the storage and voice budgets
 Two limits the sections above already described are now listed: the
