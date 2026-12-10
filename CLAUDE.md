@@ -71,6 +71,28 @@ the next agent to disable it. The `harden` skill
 (`.claude/skills/harden/`) runs the loop that proposes new guards from
 observed corrections; invoke it with `/harden`.
 
+**Instructions written for agents get out of the model's way.** This
+covers anything an agent reads as instructions: this file, a skill, an
+agent definition, a subagent brief. Give the goal, the reason, and how
+to tell the work is done. Prescribe steps only where order or
+completeness matters, as in the e2e harness runs, the mirror publish,
+and destructive commands. State each rule once, in plain words, with
+when it applies and why. Leave out boosters (IMPORTANT, CRITICAL, a
+louder MUST): current models over-apply them, and the session's effort
+setting is what controls how hard the model works. Leave out generic
+"double-check your work" lines and mandatory review or delegation steps.
+Name the check that finished work must pass instead (a test, a harness
+run, slot 2 of the turn report), and say when a subagent is worth it.
+Before you turn one session's stumble into a rule, ask whether it would
+have helped most recent sessions. When a rule stops matching how the
+current model behaves, delete it rather than add an exception. The
+`/claude-api prompt-audit` command, bundled with Claude Code, checks
+these files against Anthropic's current list of dated patterns. Run it
+after a model release and before a large skill rewrite. Source:
+Anthropic's "Unhobbling agent harnesses" (December 8, 2026). The owner's
+standing reply standards (`google-style`, `action-first-replies`, `turn-report`)
+are preferences, not boosters, and stay.
+
 **Claude's own prose follows the Google developers style guide.** All
 replies, visible thinking, commit messages, PR and review text, repo
 docs, and code comments follow the `google-style` skill
@@ -106,9 +128,9 @@ about 150 words plus attachments; detail belongs in commits and files.
 **pstack is vendored; `/poteto-mode` is its entry point.** Open Pstack
 1.2.0 (`.claude/vendor/pstack/VENDORING.md` records the source commit and
 what was left out) adds 52 skills and 12 agent definitions under
-`.claude/`. Run `/poteto-mode` before a nontrivial code change and it
-routes the work to a playbook, the `principle-*` leaves, and the review
-skills. No session-start hook forces it — it runs when you ask for it.
+`.claude/`. `/poteto-mode` routes a task to a playbook, the
+`principle-*` leaves, and the review skills. It runs when the owner asks
+for it; no session-start hook forces it.
 The multi-model panels in `arena`, `architect`, `interrogate`, and `how`
 need `/setup-pstack` plus the Codex and Grok command-line tools and Bun;
 without those, the skills run on the session's own model.
@@ -356,7 +378,7 @@ FLAT-BOOK LAW in `globals.css`.)
 - **Second priority — only when you truly cannot observe it yourself**
   (e.g. iOS-Safari-specific memory/compositor behavior a headless
   Chromium can't reproduce): hand the owner a testable build and be
-  precise. You MUST give **(a)** the exact commit to open (and which
+  precise. Give **(a)** the exact commit to open (and which
   branch/URL it's on), and **(b)** numbered, literal step-by-step actions
   to run and what to look for — enough that the result is an unambiguous
   yes/no, not a vibe. State plainly which claims you verified vs. which

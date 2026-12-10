@@ -39,8 +39,9 @@ flagged-but-correct guard trains the next agent to disable it. Every rule
 scans the specific files and the pattern-in-context that is always wrong —
 the way the security guard matches `disableEncryption\s*[(=]` (a definition
 or call), not the word. If you cannot express the rule without false
-positives, it is prose, not a guard; make the `CLAUDE.md` line more
-prominent instead.
+positives, it is prose, not a guard. Then write the `CLAUDE.md` line
+plainly, with when it applies and why. Don't add emphasis (bold, caps,
+IMPORTANT): current models over-apply it.
 
 ## Steps
 
@@ -51,7 +52,10 @@ prominent instead.
    The signal is a correction that recurs, or an invariant a human restated.
 2. **Classify each candidate** per encode-lessons-in-structure. A one-off is
    a note, not a rule. A recurring fix earns a guard. A systemic issue is a
-   principle or a type that makes the state unrepresentable.
+   principle or a type that makes the state unrepresentable. Check the
+   other direction too: a `CLAUDE.md` or skill rule whose failure no
+   longer shows up in recent sessions is a candidate to delete. Propose
+   the deletion in the same PR as the guards.
 3. **Pick the strongest rung the case allows.** Unrepresentable state that
    cannot compile beats a build-failing guard, which beats a canonical
    helper, which beats a runtime check, which beats prose. Prefer a guard in
