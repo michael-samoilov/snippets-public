@@ -48,6 +48,18 @@ already had.
 - **Plugin manifests, CI, and the Codex packaging.** They describe a
   plugin this repo does not install.
 
+## Local edits
+
+Keep these when you sync from upstream:
+
+- `.claude/skills/poteto-mode/playbooks/authoring-a-skill.md`: rules carry
+  their reason and say when they apply, steps are prescribed only where
+  order matters, no booster words, and the skill gets a
+  `/claude-api prompt-audit` pass. Upstream told authors to skip the
+  reason. The change follows Anthropic's "Unhobbling agent harnesses"
+  (December 8, 2026); see "Instructions written for agents" in
+  `CLAUDE.md`.
+
 ## Update the vendored copy
 
 1. Clone `https://github.com/ericlitman/open-pstack` at the tag you want.
