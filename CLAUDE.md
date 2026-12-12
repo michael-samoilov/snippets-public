@@ -16,6 +16,34 @@ not memory), and update it *in the same commit* whenever a privacy- or
 security-relevant behavior changes (its Change log is how we avoid
 describing outdated architecture as current).
 
+## Speed first
+
+The owner set this rule on 2026-12-11 and narrowed it on 2026-12-12. It overrides
+every other rule in this file about when checks run and when tests are added.
+
+1. Send the owner a working build or preview link as soon as a change builds and
+   works by hand. Do not run the full test suite before that. The type check and
+   lint still run, because they are quick.
+2. "Works by hand" means you opened the exact link you are about to send, saw
+   that it serves the new build, and used the changed screen once.
+3. Run the full checks only at a resync: when every workstream's work merges
+   into one build, nightly, or when the owner asks. At a resync, rewrite or delete
+   a test that fails because a design changed on purpose. Do not patch it to
+   keep the old design alive.
+4. Ship a low-risk change directly. Start the checks at the same time. When a
+   check fails, roll back your own change and fix forward. The gate in
+   "Deploy" still holds: a change a reader can feel ships once someone has
+   watched it work.
+5. A rollback restores code, not data. A change to saved or synced data, its
+   shape or its migrations, share links, sign-in, encryption, or payments is
+   not low-risk: run its own targeted tests before it ships.
+6. Ask first only for the cases that cannot be undone: data destruction,
+   credential changes, and other irreversible writes.
+7. Add a permanent test only for behavior that has settled: a bug in shipped
+   behavior, a decision the owner made, or a data or safety rule. While a design
+   is still changing, prove each step by hand or with a throwaway check, and do
+   not commit it. Every kept test must fail on the old code first.
+
 ## Commands
 
 ```sh
