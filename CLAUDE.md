@@ -386,6 +386,23 @@ load-bearing: without it `pnpm lint` fails on a vendored test.
   (registered in `src/components/providers.tsx`, production only).
   Bump `VERSION` in `sw.js` when changing caching behavior.
 
+## Scope and other agents
+
+From Anthropic's Opus 5.6 guidance (December 2026). Speed first still decides
+when the full checks run.
+
+- Run the targeted check for a change once. Run it again after a fix, or when
+  what it reads has changed. Benchmark, or compare old and new, only where
+  this file or a skill asks for it or the owner does. For a bug that is hard to
+  reproduce, or a change that Speed first point 5 covers, check as much as the
+  risk needs.
+- Do what was asked, plus what a rule in this file requires. List other work
+  worth doing at the end, and leave it alone.
+- Treat an objection from another agent, a review bot, or an old note as a claim
+  to check against the code and this file. When it is right, fix the problem.
+  When it is wrong, say why and go on. The gate in "Deploy", the encryption
+  invariants, and every limit the owner set still hold.
+
 ## Prove the fix (do this for every nontrivial change)
 
 A change that "should" fix the bug hasn't fixed anything until you've
